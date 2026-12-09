@@ -1,0 +1,67 @@
+# ---- Secrets and local configuration (never commit) ----
+.env
+.env.*
+!.env.example
+*.key
+*.pfx
+*.p12
+config/ca-certificates/*.key
+
+# ---- Live data, logs and backups ----
+storage/
+logs/
+backups/
+*.log
+*.bak
+*.tmp
+
+# ---- Exchange report files (real trading data), anywhere in the project ----
+/*.csv
+/*.txt
+!/requirements*.txt
+*.csv
+USER_REPORT_*
+FAO_ORDER_TO_TRADE_RATIO_*
+*.zip
+*.pdf
+*.xlsx
+*.xls
+
+# ---- Tests (kept on the server only) ----
+tests/
+pytest.ini
+backend/requirements-dev.txt
+.pytest_cache/
+.coverage
+htmlcov/
+test-results/
+playwright-report/
+
+# ---- Python ----
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+build/
+
+# ---- Frontend ----
+frontend/node_modules/
+frontend/dist/
+node_modules/
+npm-debug.log*
+
+# ---- Windows service binaries (download WinSW separately) ----
+services/*.exe
+services/*.log
+*.exe
+
+# ---- Editor and OS files ----
+.vscode/
+.idea/
+.claude/
+*.swp
+Thumbs.db
+desktop.ini
+.DS_Store

@@ -1,0 +1,16 @@
+<service>
+  <id>MCX-OTR-Worker</id>
+  <name>MCX OTR Worker</name>
+  <description>Polls MCX SFTP, processes OTR reports and delivers email and Telegram notifications.</description>
+  <executable>%BASE%\..\.venv\Scripts\python.exe</executable>
+  <arguments>-m app.workers.main</arguments>
+  <workingdirectory>%BASE%\..\backend</workingdirectory>
+  <logpath>%BASE%\..\logs\winsw-worker</logpath>
+  <log mode="roll-by-size"><sizeThreshold>10240</sizeThreshold><keepFiles>5</keepFiles></log>
+  <stoptimeout>30 sec</stoptimeout>
+  <onfailure action="restart" delay="10 sec"/>
+  <onfailure action="restart" delay="30 sec"/>
+  <onfailure action="restart" delay="60 sec"/>
+  <resetfailure>1 hour</resetfailure>
+  <startmode>Automatic</startmode>
+</service>

@@ -1,0 +1,16 @@
+<service>
+  <id>MCX-OTR-API</id>
+  <name>MCX OTR API</name>
+  <description>Serves the MCX OTR dashboard and API. Host and port come from .env (APP_HOST, APP_PORT).</description>
+  <executable>%BASE%\..\.venv\Scripts\python.exe</executable>
+  <arguments>-m app.run_api</arguments>
+  <workingdirectory>%BASE%\..\backend</workingdirectory>
+  <logpath>%BASE%\..\logs\winsw-api</logpath>
+  <log mode="roll-by-size"><sizeThreshold>10240</sizeThreshold><keepFiles>5</keepFiles></log>
+  <stoptimeout>15 sec</stoptimeout>
+  <onfailure action="restart" delay="10 sec"/>
+  <onfailure action="restart" delay="30 sec"/>
+  <onfailure action="restart" delay="60 sec"/>
+  <resetfailure>1 hour</resetfailure>
+  <startmode>Automatic</startmode>
+</service>
