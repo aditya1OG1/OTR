@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { Plus } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { api } from "../api/endpoints";
 import Notice from "../components/common/Notice";
 import AddContactModal from "../components/contacts/AddContactModal";
@@ -6,21 +8,18 @@ import ContactsTable from "../components/contacts/ContactsTable";
 import EmailModal from "../components/contacts/EmailModal";
 import LinkCodeModal from "../components/contacts/LinkCodeModal";
 import PageHeader from "../components/layout/PageHeader";
-import { exchangeOf } from "../constants/exchanges";
-import { useExchange } from "../context/ExchangeContext";
 import { useApiData } from "../hooks/useApiData";
 
 const nameOf = (contact) => contact.user_name || contact.user_id;
+const EMPTY_CONTACT = { tm_id: "", user_id: "", user_name: "", email: "" };
 
 export default function ContactsPage() {
-  const { exchange, param, isAll } = useExchange();
-  const { data, error, refresh, lastLoadedAt } = useApiData(() => api.contacts(param));
+  const { data, error, refresh, lastLoadedAt } = useApiData(() => api.contacts());
   const [message, setMessage] = useState({ tone: "info", text: "" });
   const [linkCode, setLinkCode] = useState(null);
   const [newContact, setNewContact] = useState(null);
   const [emailEdit, setEmailEdit] = useState(null);
 
-  const ids = (contact) => [exchangeOf(contact), contact.tm_id, contact.user_id];
   const fail = (err) => setMessage({ tone: "critical", text: err.message });
 
   const openEmail = (contact) =>
@@ -31,7 +30,7 @@ export default function ContactsPage() {
     const { contact, email, enabled } = emailEdit;
     setEmailEdit({ ...emailEdit, busy: true, error: "" });
     try {
-      await api.updateContact(...ids(contact), {
+      await api.updateContact(contact.tm_id, contact.user_id, {
         email: email.trim() || null, email_enabled: enabled, user_name: contact.user_name, tm_name: contact.tm_name,
       });
       setEmailEdit(null);
@@ -44,7 +43,7 @@ export default function ContactsPage() {
 
   const generateCode = async (contact) => {
     try {
-      setLinkCode({ ...(await api.createLinkCode(...ids(contact))), contact });
+      setLinkCode({ ...(await api.createLinkCode(contact.tm_id, contact.user_id)), contact });
       refresh();
     } catch (err) {
       fail(err);
@@ -54,7 +53,7 @@ export default function ContactsPage() {
   const unlink = async (contact) => {
     if (!window.confirm(`Unlink Telegram for ${nameOf(contact)}? They will stop receiving Telegram alerts.`)) return;
     try {
-      await api.unlinkTelegram(...ids(contact));
+      await api.unlinkTelegram(contact.tm_id, contact.user_id);
       setMessage({ tone: "info", text: "Telegram link removed." });
       refresh();
     } catch (err) {
@@ -65,7 +64,7 @@ export default function ContactsPage() {
   const addContact = async (event) => {
     event.preventDefault();
     try {
-      await api.updateContact(newContact.exchange, newContact.tm_id.trim(), newContact.user_id.trim(), {
+      await api.updateContact(newContact.tm_id.trim(), newContact.user_id.trim(), {
         email: newContact.email.trim() || null, email_enabled: true, user_name: newContact.user_name.trim() || null,
       });
       setNewContact(null);
@@ -86,24 +85,17 @@ export default function ContactsPage() {
     setLinkCode((current) => current && { ...current, copied });
   };
 
-  const startNew = () =>
-    setNewContact({ exchange: isAll ? "MCX" : exchange, tm_id: "", user_id: "", user_name: "", email: "" });
-
   return (
     <>
-      <PageHeader title={isAll ? "Traders & Contacts" : `${exchange} traders & contacts`} lastLoadedAt={lastLoadedAt} onRefresh={refresh}>
-        <button type="button" className="button primary" onClick={startNew}>Add contact</button>
+      <PageHeader title="Traders & Contacts" lastLoadedAt={lastLoadedAt} onRefresh={refresh}>
+        <Button onClick={() => setNewContact(EMPTY_CONTACT)}><Plus />Add contact</Button>
       </PageHeader>
       <Notice tone="critical">{error}</Notice>
       <Notice tone={message.tone} onClose={() => setMessage({ tone: "info", text: "" })}>{message.text}</Notice>
-      <ContactsTable contacts={data?.items ?? []} showExchange={isAll} onEditEmail={openEmail}
-        onLinkCode={generateCode} onUnlink={unlink} />
+      <ContactsTable contacts={data?.items ?? []} onEditEmail={openEmail} onLinkCode={generateCode} onUnlink={unlink} />
       {linkCode && <LinkCodeModal linkCode={linkCode} onCopy={copy} onClose={() => setLinkCode(null)} />}
       {emailEdit && <EmailModal edit={emailEdit} onChange={setEmailEdit} onSave={saveEmail} onClose={() => setEmailEdit(null)} />}
-      {newContact && (
-        <AddContactModal contact={newContact} onChange={setNewContact} onSave={addContact}
-          onClose={() => setNewContact(null)} fixedExchange={!isAll} />
-      )}
+      {newContact && <AddContactModal contact={newContact} onChange={setNewContact} onSave={addContact} onClose={() => setNewContact(null)} />}
     </>
   );
 }

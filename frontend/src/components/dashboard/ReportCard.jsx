@@ -1,53 +1,46 @@
-import { ALL } from "../../constants/exchanges";
-import { formatDateTime, formatNumber, formatRelative } from "../../utils/format";
-import ExchangeBadge from "../common/ExchangeBadge";
+import { Clock, Download } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { api } from "../../api/endpoints";
+import { formatDateTime, formatRelative } from "../../utils/format";
+import { reportTiming } from "../../utils/reportTime";
 import Panel from "../common/Panel";
 
-const EXCHANGES = ["MCX", "NSE", "BSE"];
-
-function SingleReport({ report }) {
-  if (!report) return <p className="empty-state">No report processed yet.</p>;
+function Row({ label, children }) {
   return (
-    <dl className="details-grid">
-      <div className="wide">
-        <dt>File</dt>
-        <dd className="mono" title={report.file_name}>{report.file_name}</dd>
-      </div>
-      <div className="wide">
-        <dt>Processed</dt>
-        <dd>{formatDateTime(report.processed_at)} <span className="muted">({formatRelative(report.processed_at)})</span></dd>
-      </div>
-    </dl>
+    <div className="flex min-w-0 items-baseline justify-between gap-3 text-sm">
+      <span className="shrink-0 text-xs text-muted-foreground">{label}</span>
+      <span className="min-w-0 truncate text-right">{children}</span>
+    </div>
   );
 }
 
-function ExchangeReports({ reportsByExchange = {}, byExchange = {} }) {
+/** Latest MCX report, led by the time its OTR figures are for. */
+export default function ReportCard({ report }) {
+  const t = reportTiming(report);
   return (
-    <table className="data-table compact">
-      <thead><tr><th>Exchange</th><th>Latest file</th><th>Received</th><th className="num">Traders</th></tr></thead>
-      <tbody>
-        {EXCHANGES.map((code) => {
-          const report = reportsByExchange[code];
-          return (
-            <tr key={code}>
-              <td><ExchangeBadge code={code} /></td>
-              <td className="mono ellipsis" title={report?.file_name}>{report?.file_name || <span className="faint">No report yet</span>}</td>
-              <td>{report ? formatRelative(report.processed_at) : "—"}</td>
-              <td className="num">{formatNumber(byExchange[code]?.total ?? 0)}</td>
-            </tr>
-          );
-        })}
-      </tbody>
-    </table>
-  );
-}
-
-export default function ReportCard({ exchange, report, reportsByExchange, byExchange }) {
-  return (
-    <Panel title={exchange === ALL ? "Latest reports" : `Latest ${exchange} report`} className="report-card fill">
-      {exchange === ALL
-        ? <ExchangeReports reportsByExchange={reportsByExchange} byExchange={byExchange} />
-        : <SingleReport report={report} />}
+    <Panel title="Latest MCX report" className="xl:h-[236px]"
+      actions={report && <Button asChild variant="ghost" size="sm"><a href={api.latestReportUrl()} download><Download />File</a></Button>}>
+      {!report ? (
+        <p className="px-4 pb-4 text-sm text-muted-foreground">No report processed yet.</p>
+      ) : (
+        <div className="flex flex-col gap-3 px-4 pb-4">
+          <div className="flex items-center gap-3 rounded-lg border border-primary/30 bg-primary/10 px-3 py-2.5">
+            <Clock className="size-7 shrink-0 text-primary" />
+            <div className="min-w-0">
+              <div className="text-[11px] font-bold tracking-wider text-muted-foreground uppercase">OTR as of</div>
+              <div className="text-2xl leading-tight font-bold tabular-nums">{t.time || "—"}</div>
+              <div className="text-xs text-muted-foreground">{t.date || "Date not in report"}</div>
+            </div>
+          </div>
+          <div className="flex flex-col gap-1">
+            {t.slot && <Row label="Report slot">{t.slot}</Row>}
+            <Row label="File"><span className="font-mono text-xs" title={report.file_name}>{report.file_name}</span></Row>
+            <Row label="Received">
+              {formatDateTime(t.receivedAt)} <span className="text-muted-foreground">({formatRelative(t.receivedAt)})</span>
+            </Row>
+          </div>
+        </div>
+      )}
     </Panel>
   );
 }

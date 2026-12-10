@@ -6,7 +6,6 @@ import Notice from "../components/common/Notice";
 import Pagination from "../components/common/Pagination";
 import Panel from "../components/common/Panel";
 import PageHeader from "../components/layout/PageHeader";
-import { useExchange } from "../context/ExchangeContext";
 import { useApiData } from "../hooks/useApiData";
 
 const PAGE_SIZE = 25;
@@ -16,7 +15,6 @@ const toIsoStart = (date) => (date ? new Date(`${date}T00:00:00`).toISOString() 
 const toIsoEnd = (date) => (date ? new Date(`${date}T23:59:59`).toISOString() : undefined);
 
 export default function AlertsPage() {
-  const { exchange, param, isAll } = useExchange();
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
@@ -31,7 +29,7 @@ export default function AlertsPage() {
 
   const { data, error, refresh, lastLoadedAt } = useApiData(
     () =>
-      api.alerts(param, {
+      api.alerts({
         search: filters.search,
         event_type: filters.event_type,
         status: filters.status,
@@ -61,17 +59,13 @@ export default function AlertsPage() {
 
   return (
     <>
-      <PageHeader title={isAll ? "Alerts" : `${exchange} alerts`} lastLoadedAt={lastLoadedAt} onRefresh={refresh} />
+      <PageHeader title="Alerts" lastLoadedAt={lastLoadedAt} onRefresh={refresh} />
       <Notice tone="critical">{error}</Notice>
       <Notice tone="info" onClose={() => setMessage("")}>{message}</Notice>
-      <Panel className="fill">
-        <div className="toolbar">
-          <span className="toolbar-title">{total} alert{total === 1 ? "" : "s"}</span>
-          <span className="spacer" />
-          <AlertFilters filters={filters} search={search} onSearch={setSearch}
-            onChange={(key, value) => setFilters((f) => ({ ...f, [key]: value }))} onClear={clear} />
-        </div>
-        <AlertList alerts={data?.items ?? []} onRetry={retry} showExchange={isAll} emptyText="No alerts match the filters." />
+      <Panel fill title={`${total} alert${total === 1 ? "" : "s"}`}
+        actions={<AlertFilters filters={filters} search={search} onSearch={setSearch}
+          onChange={(key, value) => setFilters((f) => ({ ...f, [key]: value }))} onClear={clear} />}>
+        <AlertList alerts={data?.items ?? []} onRetry={retry} emptyText="No alerts match the filters." />
         <Pagination page={page} pages={Math.max(1, Math.ceil(total / PAGE_SIZE))} onPage={setPage} />
       </Panel>
     </>

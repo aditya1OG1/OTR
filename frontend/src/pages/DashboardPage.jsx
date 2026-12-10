@@ -7,41 +7,45 @@ import SummaryCards from "../components/dashboard/SummaryCards";
 import TraderDetailModal from "../components/dashboard/TraderDetailModal";
 import TraderTable from "../components/dashboard/TraderTable";
 import PageHeader from "../components/layout/PageHeader";
-import { useExchange } from "../context/ExchangeContext";
 import { useApiData } from "../hooks/useApiData";
-import { thresholdsFor } from "../utils/thresholds";
+import { reportTimeText } from "../utils/reportTime";
+import { mcxThresholds } from "../utils/format";
 
 const REFRESH_MS = 15000;
 
 export default function DashboardPage() {
-  const { exchange, param, isAll } = useExchange();
-  const { data, error, loading, refresh, lastLoadedAt } = useApiData(() => api.dashboard(param), { interval: REFRESH_MS });
+  const { data, error, loading, refresh, lastLoadedAt } = useApiData(() => api.dashboard(), { interval: REFRESH_MS });
   const [statusFilter, setStatusFilter] = useState("");
   const [selected, setSelected] = useState(null);
-  const thresholds = thresholdsFor(data?.system, exchange);
+  const thresholds = mcxThresholds(data?.system);
+  const asOf = reportTimeText(data?.report);
 
   return (
     <>
-      <PageHeader title={isAll ? "Dashboard" : `${exchange} dashboard`} lastLoadedAt={lastLoadedAt} onRefresh={refresh} />
+      <PageHeader
+        title="Dashboard"
+        subtitle={asOf ? <>OTR figures as of <strong className="text-foreground">{asOf}</strong></> : "Waiting for the first MCX report"}
+        lastLoadedAt={lastLoadedAt}
+        onRefresh={refresh}
+      />
       <Notice tone="critical">{error && `Could not load dashboard: ${error}`}</Notice>
       {data?.system?.warnings?.length > 0 && (
         <Notice tone="warning">
-          <ul className="plain-list">{data.system.warnings.map((w) => <li key={w}>{w}</li>)}</ul>
+          <ul className="m-0 list-disc pl-4">{data.system.warnings.map((w) => <li key={w}>{w}</li>)}</ul>
         </Notice>
       )}
       {loading && !data ? (
-        <p className="muted">Loading dashboard…</p>
+        <p className="text-muted-foreground">Loading dashboard…</p>
       ) : (
         data && (
           <>
             <SummaryCards summary={data.summary} thresholds={thresholds} activeFilter={statusFilter} onSelect={setStatusFilter} />
-            <div className="two-column dash-top">
-              <ReportCard exchange={exchange} report={data.report} reportsByExchange={data.reports_by_exchange}
-                byExchange={data.by_exchange} />
-              <RecentAlerts alerts={data.recent_alerts} thresholds={thresholds} showExchange={isAll} />
+            <div className="grid shrink-0 grid-cols-1 gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+              <ReportCard report={data.report} />
+              <RecentAlerts alerts={data.recent_alerts} thresholds={thresholds} />
             </div>
-            <TraderTable traders={data.traders} exchange={exchange} statusFilter={statusFilter}
-              onStatusFilter={setStatusFilter} onSelectTrader={setSelected} />
+            <TraderTable traders={data.traders} statusFilter={statusFilter} onStatusFilter={setStatusFilter}
+              onSelectTrader={setSelected} asOf={asOf} />
           </>
         )
       )}

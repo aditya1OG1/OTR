@@ -1,6 +1,8 @@
-# OTR Monitoring Utility (MCX, NSE, BSE)
+# OTR Monitoring Utility (MCX)
 
-Monitors MCX Order-to-Trade Ratio (OTR) reports for the RMS team. It polls MCX SFTP, validates each report, reads the OTR that MCX reports for every trader, detects status changes, and notifies traders and RMS by email and Telegram. A React dashboard shows the results behind a login.
+Monitors MCX Order-to-Trade Ratio (OTR) reports for the RMS team. It polls MCX SFTP, validates each report, reads the OTR that MCX reports for every trader, detects status changes, and notifies traders and RMS by email and Telegram. A React dashboard (Tailwind CSS + shadcn/ui) shows the results behind a login.
+
+**Current scope: MCX only.** The dashboard shows MCX data only and the NSE Downloads pickup is off. The backend still parses NSE reports and keeps the NSE rules, so NSE can be turned back on later (see *Exchanges* below).
 
 ## Architecture
 
@@ -26,11 +28,12 @@ MCX SFTP ─► Worker (app.workers.main)                          API (app.run_
 | `backend/app/notifications` | Delivery policy, message text, SMTP sender, Telegram client and bot, dispatcher |
 | `backend/app/workers` | SFTP client, poller, worker entry point |
 | `backend/app/api` | FastAPI app factory, auth dependencies, routes |
-| `frontend/src` | `api/`, `context/` (auth), `hooks/`, `components/`, `pages/`, `utils/` |
+| `frontend/src` | `api/`, `context/` (auth), `hooks/`, `components/ui/` (shadcn/ui primitives), `components/` (feature parts), `pages/`, `lib/`, `utils/` |
 
 ## Business rules
 
-- **Exchanges.** Every page has tabs: All exchanges, MCX, NSE, BSE. The choice is remembered in the browser. Each API list endpoint takes `?exchange=MCX|NSE|BSE` (empty or `ALL` for every exchange).
+- **Exchanges.** The dashboard asks the API for MCX only (`EXCHANGE` in `frontend/src/api/endpoints.js`) and has no exchange tabs. The API list endpoints still take `?exchange=MCX|NSE|BSE` (empty or `ALL` for every exchange). The upload dialog accepts only `USER_REPORT_*` files.
+- **Report time.** The dashboard header and the *Latest MCX report* card show the time the OTR figures are for: the timestamp inside the report (`Trade Date`, e.g. `14:59:37`), plus the report slot from the file name (`_15-01`) and when the file was received.
 - **Supported reports.** The format is recognised from the header, not the file name:
   - MCX `USER_REPORT_*.txt`: pipe-separated, one row per TM ID / User ID.
   - NSE `FAO_ORDER_TO_TRADE_RATIO_<DDMMYYYY>_<member>.csv`: `BROKER,DEALERID,ORDERS,TRADES,RATIO,OTR_DATE`. `BROKER` is stored as the member ID, `DEALERID` as the user, `ORDERS` as the orders counted for OTR, and `RATIO` as the OTR. The `Total` row is not a trader; it is checked against the dealer rows, and a mismatch is recorded as a warning on the report.

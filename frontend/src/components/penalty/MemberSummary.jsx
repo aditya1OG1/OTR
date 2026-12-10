@@ -1,81 +1,48 @@
-import { exchangeInfo } from "../../constants/exchanges";
+import { Badge } from "@/components/ui/badge";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { cn } from "@/lib/utils";
 import { formatNumber, formatOtr } from "../../utils/format";
-import { hasHistory, memberCharge, rulesOf } from "../../utils/penaltyFormat";
-import ExchangeBadge from "../common/ExchangeBadge";
-import Panel from "../common/Panel";
+import { memberCharge } from "../../utils/penaltyFormat";
+import Panel, { PanelScroll } from "../common/Panel";
 
-function Flags({ e }) {
-  return (
-    <>
-      {e.cooling_off && <span className="badge cooloff">Cooling-off risk</span>}
-      {e.suspension_risk && <span className="badge critical">Suspension risk</span>}
-    </>
-  );
-}
+const NUM = "text-right tabular-nums";
 
-export default function MemberSummary({ members, rulesByExchange, showExchange }) {
+export default function MemberSummary({ members }) {
   if (!members.length) return null;
-  const rules = members.map((m) => rulesOf(rulesByExchange, m)).filter(Boolean);
-  const showMin = rules.some((r) => r.min_daily_orders > 0);
-  const showHistory = rules.some(hasHistory);
-  const single = !showExchange && rules[0];
-  const window = rules.find(hasHistory)?.window_days;
   return (
-    <Panel title="Member-level estimate" subtitle="The exchange levies the charge on the trading member for the whole day">
-      <div className="table-scroll">
-        <table className="data-table compact">
-          <thead>
-            <tr>
-              {showExchange && <th>Exchange</th>}
-              <th>{single ? exchangeInfo(single.exchange).memberShort : "Member"}</th>
-              <th>Trading day</th>
-              {showMin && <th className="num">Total orders</th>}
-              <th className="num">Orders for OTR</th>
-              <th className="num">Trades</th>
-              <th className="num">Member OTR</th>
-              <th>Band</th>
-              {showMin && <th>Min. orders</th>}
-              {showHistory && <th title={`Within the last ${window} trading days`}>Last {window} days</th>}
-              <th className="num">Est. charge</th>
-            </tr>
-          </thead>
-          <tbody>
+    <Panel title="Member-level estimate" subtitle="MCX levies the charge on the trading member for the whole day" className="shrink-0">
+      <PanelScroll>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>TM</TableHead><TableHead>Trading day</TableHead>
+              <TableHead className="text-right">Total orders</TableHead><TableHead className="text-right">Orders for OTR</TableHead>
+              <TableHead className="text-right">Trades</TableHead><TableHead className="text-right">Member OTR</TableHead>
+              <TableHead>Band</TableHead><TableHead>Min. orders</TableHead><TableHead className="text-right">Est. charge</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {members.map((m) => {
               const e = m.estimate;
-              const r = rulesOf(rulesByExchange, m);
               return (
-                <tr key={`${m.exchange}-${m.tm_id}-${m.trading_day}`} className="member-row">
-                  {showExchange && <td><ExchangeBadge code={m.exchange} /></td>}
-                  <td><span className="mono">{m.tm_id}</span>{m.tm_name && <div className="cell-sub">{m.tm_name}</div>}</td>
-                  <td>{m.trading_day || "—"}</td>
-                  {showMin && <td className="num">{formatNumber(r.min_daily_orders ? e.total_orders : null)}</td>}
-                  <td className="num">{formatNumber(e.orders_for_otr)}</td>
-                  <td className="num">{formatNumber(e.trades)}</td>
-                  <td className="num strong">{formatOtr(e.otr)}</td>
-                  <td>{e.band}<Flags e={e} /></td>
-                  {showMin && (
-                    <td>
-                      {!r.min_daily_orders ? <span className="muted">None</span>
-                        : e.eligible ? <span className="text-critical">Met</span> : <span className="text-normal">Not met</span>}
-                    </td>
-                  )}
-                  {showHistory && (
-                    <td className="small">
-                      {e.history ? (
-                        <>
-                          <div>{r.cooling_off_otr}+: {e.history.cooling_off_days}/{r.cooling_off_days}</div>
-                          <div>Charged: {e.history.penalised_days}/{r.suspension_after}</div>
-                        </>
-                      ) : "—"}
-                    </td>
-                  )}
-                  <td className={`num strong ${e.chargeable ? "text-critical" : ""}`}>{memberCharge(e)}</td>
-                </tr>
+                <TableRow data-row="member" key={`${m.tm_id}-${m.trading_day}`}>
+                  <TableCell><span className="font-mono text-xs">{m.tm_id}</span>{m.tm_name && <div className="text-xs text-muted-foreground">{m.tm_name}</div>}</TableCell>
+                  <TableCell>{m.trading_day || "—"}</TableCell>
+                  <TableCell className={NUM}>{formatNumber(e.total_orders)}</TableCell>
+                  <TableCell className={NUM}>{formatNumber(e.orders_for_otr)}</TableCell>
+                  <TableCell className={NUM}>{formatNumber(e.trades)}</TableCell>
+                  <TableCell className={cn(NUM, "font-bold")}>{formatOtr(e.otr)}</TableCell>
+                  <TableCell>
+                    <span className="inline-flex items-center gap-1.5">{e.band}{e.cooling_off && <Badge tone="cooloff">Cooling-off risk</Badge>}</span>
+                  </TableCell>
+                  <TableCell>{e.eligible ? <span className="text-critical">Met</span> : <span className="text-normal">Not met</span>}</TableCell>
+                  <TableCell className={cn(NUM, "font-bold", e.chargeable && "text-critical")}>{memberCharge(e)}</TableCell>
+                </TableRow>
               );
             })}
-          </tbody>
-        </table>
-      </div>
+          </TableBody>
+        </Table>
+      </PanelScroll>
     </Panel>
   );
 }

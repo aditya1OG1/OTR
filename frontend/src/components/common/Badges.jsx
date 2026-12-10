@@ -1,11 +1,19 @@
-import { deliveryTone, eventTone, statusLabel, statusTone } from "../../utils/format";
+import { Badge } from "@/components/ui/badge";
+import { TONE_TEXT } from "@/lib/tones";
+import { cn } from "@/lib/utils";
+import { deliveryTone, eventTone, formatOtr, statusLabel, statusTone } from "@/utils/format";
 
 export function StatusBadge({ status }) {
-  return <span className={`badge ${statusTone(status)}`}>{statusLabel(status) || "UNKNOWN"}</span>;
+  return <Badge tone={statusTone(status)}>{statusLabel(status) || "UNKNOWN"}</Badge>;
 }
 
 export function EventBadge({ eventType }) {
-  return <span className={`badge outline ${eventTone(eventType)}`}>{statusLabel(eventType)}</span>;
+  return <Badge tone={eventTone(eventType)} outline>{statusLabel(eventType)}</Badge>;
+}
+
+/** An OTR figure coloured by its status. */
+export function OtrValue({ value, status, className }) {
+  return <span data-otr className={cn("font-bold tabular-nums", TONE_TEXT[statusTone(status)], className)}>{formatOtr(value)}</span>;
 }
 
 const CHANNEL_LABEL = { email: "Email", telegram: "Telegram" };
@@ -22,9 +30,9 @@ export function DeliveryChip({ delivery }) {
     .filter(Boolean)
     .join("\n");
   return (
-    <span className={`chip ${deliveryTone(delivery.status)}`} title={title}>
-      <span className="dot" />
+    <Badge data-chip tone={deliveryTone(delivery.status)} className="text-[11px] font-medium tracking-normal normal-case" title={title}>
+      <span className="size-1.5 rounded-full bg-current" />
       {label}: {delivery.status}
-    </span>
+    </Badge>
   );
 }

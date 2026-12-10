@@ -1,4 +1,8 @@
-import Panel from "../common/Panel";
+import { Send } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import Panel, { PanelScroll } from "../common/Panel";
 
 const CHANNEL_LABEL = { email: "Email", telegram: "Telegram" };
 const AUDIENCE_LABEL = { trader: "Traders", rms: "RMS" };
@@ -6,30 +10,33 @@ const AUDIENCE_LABEL = { trader: "Traders", rms: "RMS" };
 export default function NotificationsPanel({ channels, deliveries, busy, onTest }) {
   return (
     <Panel title="Notifications"
-      actions={<span className="chips">{Object.entries(deliveries ?? {}).map(([status, count]) => <span key={status} className="chip">{status} {count}</span>)}</span>}>
-      <div className="table-scroll">
-        <table className="data-table compact">
-          <thead><tr><th>Channel</th><th>Audience</th><th>State</th><th className="actions" aria-label="Test" /></tr></thead>
-          <tbody>
+      actions={<span className="flex flex-wrap gap-1.5">{Object.entries(deliveries ?? {}).map(([status, count]) => (
+        <Badge key={status} className="font-medium tracking-normal normal-case">{status} {count}</Badge>))}</span>}>
+      <PanelScroll>
+        <Table>
+          <TableHeader>
+            <TableRow><TableHead>Channel</TableHead><TableHead>Audience</TableHead><TableHead>State</TableHead><TableHead aria-label="Test" /></TableRow>
+          </TableHeader>
+          <TableBody>
             {Object.entries(channels).flatMap(([channel, audiences]) =>
               Object.entries(audiences).map(([audience, info]) => (
-                <tr key={`${channel}-${audience}`}>
-                  <td>{CHANNEL_LABEL[channel]}</td>
-                  <td>{AUDIENCE_LABEL[audience]}</td>
-                  <td>{info.enabled ? <span className="badge normal">On</span> : <span className="badge neutral" title={info.reason}>Off</span>}</td>
-                  <td className="actions">
+                <TableRow key={`${channel}-${audience}`}>
+                  <TableCell>{CHANNEL_LABEL[channel]}</TableCell>
+                  <TableCell>{AUDIENCE_LABEL[audience]}</TableCell>
+                  <TableCell>{info.enabled ? <Badge tone="normal">On</Badge> : <Badge title={info.reason}>Off</Badge>}</TableCell>
+                  <TableCell className="text-right">
                     {audience === "rms" && (
-                      <button type="button" className="button small" disabled={busy === channel || !info.enabled} onClick={() => onTest(channel)}>
-                        Send test
-                      </button>
+                      <Button variant="outline" size="sm" disabled={busy === channel || !info.enabled} onClick={() => onTest(channel)}>
+                        <Send />Send test
+                      </Button>
                     )}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))
             )}
-          </tbody>
-        </table>
-      </div>
+          </TableBody>
+        </Table>
+      </PanelScroll>
     </Panel>
   );
 }

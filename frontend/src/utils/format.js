@@ -19,12 +19,6 @@ export function formatRupees(value) {
   return value === null || value === undefined ? "—" : `₹${rupeeFormat.format(Number(value))}`;
 }
 
-export function formatRupeeRange(low, high) {
-  if (low == null || high == null) return "—";
-  if (!low && !high) return "Nil";
-  return low === high ? `≈ ${formatRupees(low)}` : `≈ ${formatRupees(low)} – ${formatRupees(high)}`;
-}
-
 /** A single charge estimate: "≈ ₹75.00", or "Nil". */
 export function formatCharge(value) {
   if (value == null) return "—";
@@ -109,4 +103,9 @@ export function formatUntil(value) {
   if (seconds <= 0) return "due now";
   if (seconds < 60) return `in ${seconds}s`;
   return `in ${Math.round(seconds / 60)}m`;
+}
+
+/** MCX OTR bands from the system status. */
+export function mcxThresholds(system) {
+  return system?.thresholds_by_exchange?.MCX || system?.thresholds || null;
 }

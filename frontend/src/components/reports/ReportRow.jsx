@@ -1,59 +1,73 @@
 import { Fragment } from "react";
+import { Download, Info } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { TableCell, TableRow } from "@/components/ui/table";
+import { cn } from "@/lib/utils";
 import { api } from "../../api/endpoints";
-import { formatBytes, formatOtr, formatRelative, formatShortDateTime } from "../../utils/format";
-import ExchangeBadge from "../common/ExchangeBadge";
+import { formatBytes, formatRelative, formatShortDateTime } from "../../utils/format";
+import { reportTiming } from "../../utils/reportTime";
+import { OtrValue } from "../common/Badges";
 import { SOURCE_LABEL, STATUS_TONE, fileType } from "./reportLabels";
+
+const FILE_ICON = {
+  processed: "text-normal border-normal/35",
+  rejected: "text-critical border-critical/35",
+};
 
 function Problems({ report, expanded, onToggle }) {
   const errors = report.errors?.length || 0;
   const warnings = report.warnings?.length || 0;
   if (!errors && !warnings) return null;
   const label = errors ? `${errors} error${errors > 1 ? "s" : ""}` : `${warnings} warning${warnings > 1 ? "s" : ""}`;
-  return <span className="link-button" onClick={onToggle}>{expanded ? "Hide" : label}</span>;
+  return <button type="button" onClick={onToggle} className="ml-2 cursor-pointer text-xs font-semibold text-primary hover:underline">{expanded ? "Hide" : label}</button>;
 }
 
-export default function ReportRow({ report: r, showExchange, expanded, onToggle, onInfo }) {
+export default function ReportRow({ report: r, expanded, onToggle, onInfo }) {
   const notes = [...(r.errors || []), ...(r.warnings || [])];
+  const t = reportTiming(r);
   return (
     <Fragment>
-      <tr className={notes.length ? "clickable" : ""} onClick={() => notes.length && onToggle()}>
-        <td>
-          <div className="file-cell">
-            <span className={`file-icon ${r.status}`}>{fileType(r.file_name)}</span>
-            <div className="file-text">
-              <div className="mono" title={r.file_name}>{r.file_name}</div>
-              <div className="cell-sub">{showExchange && r.exchange && <ExchangeBadge code={r.exchange} />} {formatBytes(r.size)}</div>
+      <TableRow data-row="report" className={cn(notes.length && "cursor-pointer")} onClick={() => notes.length && onToggle()}>
+        <TableCell>
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className={cn("grid h-[30px] w-[26px] shrink-0 place-items-center rounded border border-input bg-accent text-[8.5px] font-extrabold text-muted-foreground", FILE_ICON[r.status])}>
+              {fileType(r.file_name)}
+            </span>
+            <div className="max-w-80 min-w-0">
+              <div className="truncate font-mono text-xs" title={r.file_name}>{r.file_name}</div>
+              <div className="text-xs text-muted-foreground">{formatBytes(r.size)}</div>
             </div>
           </div>
-        </td>
-        <td>{r.trade_dates?.join(", ") || "—"}</td>
-        <td className="num">{r.row_count || "—"}</td>
-        <td className="num">
-          {r.max_otr != null ? <span className={`otr-value ${r.max_otr_status}`}>{formatOtr(r.max_otr)}</span> : "—"}
-        </td>
-        <td className="num">{r.alerts_created ?? "—"}</td>
-        <td>
-          <span className={`badge ${STATUS_TONE[r.status] || "neutral"}`}>{r.status}</span>
+        </TableCell>
+        <TableCell>
+          {t?.time ? <><div className="font-semibold tabular-nums">{t.time}</div><div className="text-xs text-muted-foreground">{t.date}</div></> : (r.trade_dates?.join(", ") || "—")}
+        </TableCell>
+        <TableCell className="text-right tabular-nums">{r.row_count || "—"}</TableCell>
+        <TableCell className="text-right">{r.max_otr != null ? <OtrValue value={r.max_otr} status={r.max_otr_status} /> : "—"}</TableCell>
+        <TableCell className="text-right tabular-nums">{r.alerts_created ?? "—"}</TableCell>
+        <TableCell>
+          <Badge tone={STATUS_TONE[r.status] || "neutral"}>{r.status}</Badge>
           <Problems report={r} expanded={expanded} onToggle={onToggle} />
-          <div className="cell-sub">{SOURCE_LABEL[r.source] || r.source}</div>
-        </td>
-        <td title={r.processed_at}>
+          <div className="text-xs text-muted-foreground">{SOURCE_LABEL[r.source] || r.source}</div>
+        </TableCell>
+        <TableCell title={r.processed_at}>
           <div>{formatShortDateTime(r.processed_at)}</div>
-          <div className="cell-sub">{formatRelative(r.processed_at)}</div>
-        </td>
-        <td className="actions" onClick={(e) => e.stopPropagation()}>
-          <span className="row-actions">
-            <button type="button" className="info-button" title="Where this file came from" aria-label="Report details" onClick={onInfo}>i</button>
+          <div className="text-xs text-muted-foreground">{formatRelative(r.processed_at)}</div>
+        </TableCell>
+        <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
+          <span className="inline-flex items-center gap-1.5">
+            <Button variant="ghost" size="icon-sm" className="text-info" title="Where this file came from" aria-label="Report details" onClick={onInfo}><Info /></Button>
             {r.available
-              ? <a className="button small" href={api.reportDownloadUrl(r.id)} download>Download</a>
-              : <span className="faint small" title="Removed by the retention policy">Expired</span>}
+              ? <Button asChild variant="outline" size="sm"><a href={api.reportDownloadUrl(r.id)} download><Download />Download</a></Button>
+              : <span className="text-xs text-muted-foreground" title="Removed by the retention policy">Expired</span>}
           </span>
-        </td>
-      </tr>
+        </TableCell>
+      </TableRow>
       {expanded && (
-        <tr className="error-row">
-          <td colSpan={8}>
-            <ul className="plain-list small">{notes.map((note) => <li key={note}>{note}</li>)}</ul>
+        <tr data-row="report-errors" className="border-b bg-critical/10 text-red-200">
+          <td colSpan={8} className="px-4 py-2">
+            <ul className="m-0 list-disc pl-4 text-xs">{notes.map((note) => <li key={note}>{note}</li>)}</ul>
           </td>
         </tr>
       )}

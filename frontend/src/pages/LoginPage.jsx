@@ -1,5 +1,10 @@
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import Notice from "../components/common/Notice";
+import { Brand } from "../components/layout/AppShell";
 import { useAuth } from "../context/AuthContext";
 
 export default function LoginPage() {
@@ -24,37 +29,30 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="login-page">
-      <form className="login-card" onSubmit={submit} noValidate>
-        <div className="brand large">
-          <span className="brand-mark">OTR</span>
+    <div className="grid min-h-screen place-items-center bg-[radial-gradient(circle_at_top_left,#172554_0%,var(--background)_60%)] p-4">
+      <Card className="w-full max-w-sm p-6 shadow-2xl">
+        <form className="flex flex-col gap-3.5" onSubmit={submit} noValidate>
+          <Brand subtitle="MCX · Risk Management console" />
           <div>
-            <strong>OTR Monitor</strong>
-            <small>Risk Management console</small>
+            <h1 className="text-lg font-semibold">Sign in</h1>
+            <p className="text-sm text-muted-foreground">Authorised RMS personnel only.</p>
           </div>
-        </div>
-        <h1>Sign in</h1>
-        <p className="muted">Authorised RMS personnel only.</p>
-        {notice && !error && <Notice tone="info">{notice}</Notice>}
-        <Notice tone="critical">{error}</Notice>
-        <label>
-          Username
-          <input autoFocus autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} required />
-        </label>
-        <label>
-          Password
-          <input
-            type="password"
-            autoComplete="current-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-          />
-        </label>
-        <button type="submit" className="button primary block" disabled={busy || !username || !password}>
-          {busy ? "Signing in…" : "Sign in"}
-        </button>
-      </form>
+          {notice && !error && <Notice tone="info">{notice}</Notice>}
+          <Notice tone="critical">{error}</Notice>
+          <Label>
+            Username
+            <Input className="h-9" autoFocus autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} required />
+          </Label>
+          <Label>
+            Password
+            <Input className="h-9" type="password" autoComplete="current-password" value={password}
+              onChange={(e) => setPassword(e.target.value)} required />
+          </Label>
+          <Button type="submit" size="lg" className="w-full" disabled={busy || !username || !password}>
+            {busy ? "Signing in…" : "Sign in"}
+          </Button>
+        </form>
+      </Card>
     </div>
   );
 }

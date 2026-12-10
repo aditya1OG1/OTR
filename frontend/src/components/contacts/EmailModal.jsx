@@ -1,22 +1,26 @@
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import Modal from "../common/Modal";
 
 export default function EmailModal({ edit, onChange, onSave, onClose }) {
   return (
     <Modal title={`Email for ${edit.contact.user_name || edit.contact.user_id}`} onClose={onClose}>
-      <form className="form-grid" onSubmit={onSave}>
-        <label>
+      <form className="grid gap-3" onSubmit={onSave}>
+        <Label>
           Email address
-          <input type="email" autoFocus value={edit.email} placeholder="trader@example.com"
+          <Input type="email" autoFocus value={edit.email} placeholder="trader@example.com"
             onChange={(e) => onChange({ ...edit, email: e.target.value })} />
-        </label>
-        <label className="checkbox">
-          <input type="checkbox" checked={edit.enabled} onChange={(e) => onChange({ ...edit, enabled: e.target.checked })} />
+        </Label>
+        <label className="flex cursor-pointer items-center gap-2 text-sm">
+          <Checkbox checked={edit.enabled} onCheckedChange={(checked) => onChange({ ...edit, enabled: checked === true })} />
           Send email alerts to this trader
         </label>
-        {edit.error && <div className="field-error">{edit.error}</div>}
-        <div className="modal-actions">
-          <button type="button" className="button ghost" onClick={onClose}>Cancel</button>
-          <button type="submit" className="button primary" disabled={edit.busy}>{edit.busy ? "Saving…" : "Save"}</button>
+        {edit.error && <div className="text-sm text-critical">{edit.error}</div>}
+        <div className="flex justify-end gap-2 pt-1">
+          <Button variant="ghost" onClick={onClose}>Cancel</Button>
+          <Button type="submit" disabled={edit.busy}>{edit.busy ? "Saving…" : "Save"}</Button>
         </div>
       </form>
     </Modal>

@@ -1,32 +1,29 @@
-import { ALL } from "../../constants/exchanges";
+import { mcxThresholds } from "../../utils/format";
 import Panel from "../common/Panel";
 import ThresholdBands from "./ThresholdBands";
 
-export default function SettingsPanel({ data, exchange }) {
-  const { worker, sftp: server, inbox } = data;
-  const byExchange = data.thresholds_by_exchange || { MCX: data.thresholds };
-  const shown = exchange === ALL ? Object.keys(byExchange) : [exchange];
-  const showMcx = exchange === ALL || exchange === "MCX";
+function Row({ label, children }) {
+  return (
+    <tr className="border-b last:border-0">
+      <td className="w-44 px-4 py-2 align-top text-[11px] font-bold tracking-wide text-muted-foreground uppercase">{label}</td>
+      <td className="px-4 py-2 pr-4 text-sm">{children}</td>
+    </tr>
+  );
+}
+
+export default function SettingsPanel({ data }) {
+  const { worker, sftp: server } = data;
   return (
     <Panel title="Settings">
-      <div className="table-scroll">
-        <table className="data-table compact kv-table">
-          <tbody>
-            {showMcx && (
-              <>
-                <tr><td>Last MCX result</td><td>{worker.last_poll_message || "—"}</td></tr>
-                <tr><td>MCX check interval</td><td>Every {Math.round(worker.poll_seconds / 60)} minutes</td></tr>
-                <tr><td>MCX file pattern</td><td className="mono">{server.file_glob}</td></tr>
-              </>
-            )}
-            {inbox && <tr><td>Inbox folder</td><td><span className="mono">{inbox.path}</span> · every {inbox.poll_seconds} s</td></tr>}
-            {shown.map((code) => (
-              <tr key={code}><td>{code} OTR bands</td><td><ThresholdBands thresholds={byExchange[code]} /></td></tr>
-            ))}
-            <tr><td>File retention</td><td>{data.retention_days} days</td></tr>
-          </tbody>
-        </table>
-      </div>
+      <table className="w-full border-t">
+        <tbody>
+          <Row label="Last MCX result">{worker.last_poll_message || "—"}</Row>
+          <Row label="MCX check interval">Every {Math.round(worker.poll_seconds / 60)} minutes</Row>
+          <Row label="MCX file pattern"><span className="font-mono text-xs">{server.file_glob}</span></Row>
+          <Row label="MCX OTR bands"><ThresholdBands thresholds={mcxThresholds(data)} /></Row>
+          <Row label="File retention">{data.retention_days} days</Row>
+        </tbody>
+      </table>
     </Panel>
   );
 }

@@ -1,10 +1,12 @@
 import { useMemo, useState } from "react";
-import { exchangeInfo, exchangeName } from "../../constants/exchanges";
+import { Table, TableBody, TableCell, TableEmpty, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { STATUS_ROW } from "@/lib/tones";
+import { cn } from "@/lib/utils";
 import { STATUS_ORDER } from "../../utils/format";
-import Panel from "../common/Panel";
+import Panel, { PanelScroll } from "../common/Panel";
 import SortHeader from "../common/SortHeader";
 import TraderFilters from "./TraderFilters";
-import { traderColumns } from "./traderColumns";
+import { TRADER_COLUMNS } from "./traderColumns";
 
 const STATUS_RANK = Object.fromEntries(STATUS_ORDER.map((s, i) => [s, i]));
 
@@ -17,12 +19,10 @@ function compare(a, b, field) {
   return String(x ?? "").localeCompare(String(y ?? ""), "en", { numeric: true });
 }
 
-export default function TraderTable({ traders, exchange, statusFilter, onStatusFilter, onSelectTrader }) {
+export default function TraderTable({ traders, statusFilter, onStatusFilter, onSelectTrader, asOf }) {
   const [search, setSearch] = useState("");
   const [tmFilter, setTmFilter] = useState("");
   const [sort, setSort] = useState({ field: "otr", order: "desc" });
-  const columns = useMemo(() => traderColumns(exchange), [exchange]);
-  const info = exchangeInfo(exchange);
 
   const tmOptions = useMemo(() => {
     const map = new Map();
@@ -49,41 +49,34 @@ export default function TraderTable({ traders, exchange, statusFilter, onStatusF
   };
 
   return (
-    <Panel
-      className="fill"
-      title="Trader OTR"
-      subtitle={`${rows.length} of ${traders.length} traders`}
-      actions={
-        <TraderFilters search={search} onSearch={setSearch} status={statusFilter} onStatus={onStatusFilter}
-          tm={tmFilter} onTm={setTmFilter} tmOptions={tmOptions} memberLabel={info.memberLabel} onClear={clear} />
-      }
-    >
-      <div className="table-scroll">
-        <table className="data-table">
-          <thead>
-            <tr>
-              {columns.map((c) => (c.sort
-                ? <SortHeader key={c.key} label={c.label} field={c.sort} sort={sort} onSort={setSort} className={c.className} />
-                : <th key={c.key} className={c.className}>{c.label}</th>))}
-            </tr>
-          </thead>
-          <tbody>
+    <Panel fill title="Trader OTR"
+      subtitle={`${rows.length} of ${traders.length} traders${asOf ? ` · OTR as of ${asOf}` : ""}`}
+      actions={<TraderFilters search={search} onSearch={setSearch} status={statusFilter} onStatus={onStatusFilter}
+        tm={tmFilter} onTm={setTmFilter} tmOptions={tmOptions} onClear={clear} />}>
+      <PanelScroll>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              {TRADER_COLUMNS.map((c) => (c.sort
+                ? <SortHeader key={c.key} label={c.label} field={c.sort} sort={sort} onSort={setSort} className={c.className?.includes("text-right") ? "text-right" : undefined} />
+                : <TableHead key={c.key} className={c.className?.includes("text-right") ? "text-right" : undefined}>{c.label}</TableHead>))}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {rows.map((t) => (
-              <tr key={t.key} className={`row-${t.status?.toLowerCase()}`} onClick={() => onSelectTrader(t)} tabIndex={0}
-                onKeyDown={(e) => e.key === "Enter" && onSelectTrader(t)}>
-                {columns.map((c) => <td key={c.key} className={c.className} title={c.title?.(t)}>{c.render(t)}</td>)}
-              </tr>
+              <TableRow key={t.key} tabIndex={0} className={cn("cursor-pointer", STATUS_ROW[t.status])}
+                onClick={() => onSelectTrader(t)} onKeyDown={(e) => e.key === "Enter" && onSelectTrader(t)}>
+                {TRADER_COLUMNS.map((c) => <TableCell key={c.key} data-col={c.key} className={c.className} title={c.title?.(t)}>{c.render(t)}</TableCell>)}
+              </TableRow>
             ))}
             {!rows.length && (
-              <tr>
-                <td colSpan={columns.length} className="empty-state">
-                  {traders.length ? "No traders match the current filters." : `Waiting for the first valid OTR report for ${exchangeName(exchange)}.`}
-                </td>
-              </tr>
+              <TableEmpty colSpan={TRADER_COLUMNS.length}>
+                {traders.length ? "No traders match the current filters." : "Waiting for the first valid MCX OTR report."}
+              </TableEmpty>
             )}
-          </tbody>
-        </table>
-      </div>
+          </TableBody>
+        </Table>
+      </PanelScroll>
     </Panel>
   );
 }

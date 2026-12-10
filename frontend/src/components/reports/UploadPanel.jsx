@@ -1,27 +1,26 @@
 import { useRef, useState } from "react";
+import { Upload } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 import { api } from "../../api/endpoints";
 import Modal from "../common/Modal";
 import Notice from "../common/Notice";
-import { useExchange } from "../../context/ExchangeContext";
-
-const FORMATS = {
-  MCX: "MCX USER_REPORT files",
-  NSE: "NSE FAO_ORDER_TO_TRADE_RATIO files",
-  ALL: "MCX USER_REPORT and NSE FAO_ORDER_TO_TRADE_RATIO files",
-};
 
 const TONES = { processed: "info", duplicate: "warning", rejected: "critical" };
+/** Only MCX reports are monitored; other exchanges' files are refused here. */
+const MCX_FILE = /^USER_REPORT_/i;
 
 export default function UploadPanel({ onUploaded, onClose }) {
-  const { exchange } = useExchange();
   const inputRef = useRef(null);
   const [file, setFile] = useState(null);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null);
   const [dragging, setDragging] = useState(false);
+  const notMcx = file && !MCX_FILE.test(file.name);
 
   const upload = async () => {
-    if (!file) return;
+    if (!file || notMcx) return;
     setBusy(true);
     setResult(null);
     try {
@@ -44,40 +43,31 @@ export default function UploadPanel({ onUploaded, onClose }) {
   };
 
   return (
-    <Modal
-      title="Upload report"
-      onClose={onClose}
+    <Modal title="Upload MCX report" onClose={onClose}
       actions={
         <>
-          <button type="button" className="button" onClick={onClose}>Close</button>
-          <button type="button" className="button primary" onClick={upload} disabled={!file || busy}>
-            {busy ? "Processing…" : "Upload & process"}
-          </button>
+          <Button variant="outline" onClick={onClose}>Close</Button>
+          <Button onClick={upload} disabled={!file || notMcx || busy}><Upload />{busy ? "Processing…" : "Upload & process"}</Button>
         </>
-      }
-    >
-      <p className="muted small" style={{ marginBottom: 10 }}>
-        {FORMATS[exchange] || FORMATS.ALL} are recognised automatically and go through the same checks and alerts as fetched reports.
+      }>
+      <p className="mb-3 text-xs text-muted-foreground">
+        MCX USER_REPORT files go through the same checks and alerts as reports fetched from the MCX server.
       </p>
-      <div
-        className={`dropzone ${dragging ? "dragging" : ""}`}
-        onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
-        onDragLeave={() => setDragging(false)}
-        onDrop={onDrop}
-      >
-        <input ref={inputRef} type="file" accept=".txt,.csv,.psv,.dat" onChange={(e) => setFile(e.target.files?.[0] || null)} aria-label="Report file" />
-        <span className="muted small">{file ? `${file.name} · ${Math.ceil(file.size / 1024)} KB` : "or drop a file here"}</span>
+      <div onDragOver={(e) => { e.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={onDrop}
+        className={cn("flex flex-wrap items-center gap-3 rounded-lg border border-dashed border-input bg-secondary px-3 py-3", dragging && "border-primary bg-primary/10")}>
+        <Input ref={inputRef} type="file" accept=".txt,.csv,.psv,.dat" className="h-8 w-auto flex-1 border-0 bg-transparent px-0 pt-1"
+          onChange={(e) => setFile(e.target.files?.[0] || null)} aria-label="Report file" />
+        <span className="text-xs text-muted-foreground">{file ? `${file.name} · ${Math.ceil(file.size / 1024)} KB` : "or drop a file here"}</span>
       </div>
-      {result && (
-        <Notice tone={result.tone} onClose={() => setResult(null)}>
-          <strong>{result.status.toUpperCase()}:</strong> {result.message}
-          {result.errors.length > 0 && (
-            <ul className="plain-list small">
-              {result.errors.slice(0, 10).map((e) => <li key={e}>{e}</li>)}
-            </ul>
-          )}
-        </Notice>
-      )}
+      <div className="mt-3 flex flex-col gap-2">
+        {notMcx && <Notice tone="warning">This is not an MCX USER_REPORT file. Only MCX reports are monitored.</Notice>}
+        {result && (
+          <Notice tone={result.tone} onClose={() => setResult(null)}>
+            <strong>{result.status.toUpperCase()}:</strong> {result.message}
+            {result.errors.length > 0 && <ul className="m-0 list-disc pl-4 text-xs">{result.errors.slice(0, 10).map((e) => <li key={e}>{e}</li>)}</ul>}
+          </Notice>
+        )}
+      </div>
     </Modal>
   );
 }
