@@ -1,4 +1,4 @@
-# OTR Monitoring Utility (MCX)
+# MCX Monitoring Utility (OTR & Peak Margin)
 
 Monitors MCX Order-to-Trade Ratio (OTR) reports for the RMS team. It polls MCX SFTP, validates each report, reads the OTR that MCX reports for every trader, detects status changes, and notifies traders and RMS by email and Telegram. A React dashboard (Tailwind CSS + shadcn/ui) shows the results behind a login.
 
@@ -66,6 +66,19 @@ MCX SFTP ─► Worker (app.workers.main)                          API (app.run_
 - **Downloads pickup.** `WATCH_FOLDERS` (e.g. `C:\Users\Administrator\Downloads`) is checked with the inbox; files matching `WATCH_PATTERNS` (default `FAO_ORDER_TO_TRADE_RATIO_*.csv`) and not older than `WATCH_MAX_AGE_DAYS` are copied into the inbox once, leaving the original in place. The NSE member portal blocks automated browsers, so the NSE file is downloaded by hand in the browser (EXTRANET_dnld > FO > Investigation > Dnld) and picked up from Downloads.
 - The newest valid report of each exchange is kept as `storage/latest/otr_latest_<exchange>.<ext>` and downloaded with `/api/reports/latest/download?exchange=NSE`.
 
+## Peak margin
+
+The **Peak Margin** section in the sidebar monitors client margin shortfall from the MCX peak margin snapshots.
+
+- **Files.** MCX publishes about eight snapshots a day in the dated folders on the same server: `/<DD-MM-YYYY>/MCX_PeakMargin<TM>_<YYYYMMDD>_<NN>.csv`. The worker fetches every new snapshot of today and yesterday (`PEAK_MARGIN_LOOKBACK_DAYS`) in order, because the penalty is on the day's highest shortfall. It also fetches the MCX penalty file `Penalty_MCXCCL_*.csv` from the same folders. Files can be uploaded on the Overview page too; uploads update the figures but send no alerts.
+- **Columns** (no header): date, time, CM ID, TM ID, client (`*OWN*` = own account), IM, ELM, additional margin, total margin, allocated collateral, other credit, shortfall. Shortfall = total margin − collateral − other credit, never below zero. *The meaning of the two collateral columns is inferred from the data; confirm it against the MCX file specification.*
+- **Alerts** go to RMS and to the client (email and Telegram, set on **Clients & Contacts**). They are raised only for today's newest snapshot, so catching up after a restart does not send old alerts:
+  - `Shortfall`: the client's shortfall is at least `PEAK_ALERT_MIN_SHORTFALL` (default ₹10,000) and at least `PEAK_ALERT_MIN_PERCENT` of the margin (default 0 = any).
+  - `Shortfall increased`: an alerted shortfall grows by `PEAK_ALERT_RISE_PERCENT` (default 25%) or more.
+  - `Cleared`: an alerted shortfall falls below the alert level.
+- **Penalty.** The *Estimate* tab applies the SEBI short-collection rates to each client's highest shortfall of the day: 0.5% if below ₹1 lakh and below 10% of the margin, otherwise 1%; 5% when the client was short on more than 3 consecutive trading days or more than 5 days in the month (counting only days this utility has files for); plus 18% GST. It is an estimate. The *MCX penalty files* tab shows what MCX actually charged. The penalty file is dated a few days after the trade day it covers.
+- Telegram linking works as for traders: generate a one-time code for the client on **Clients & Contacts**, and the client sends `/link <code>` to the bot.
+
 ## Notifications
 
 Each alert has four deliveries: email to the trader, email to RMS, Telegram to the trader, and Telegram to RMS. Each one is switched on or off independently in `.env`.
@@ -92,6 +105,8 @@ Use **System → Send test** (or `python scripts\send_test_notification.py --cha
 
 - **Login:** the login page creates a signed, HttpOnly, `SameSite=Strict` session cookie, valid for `SESSION_HOURS`.
 - **Password:** store it as a PBKDF2 hash. Run `python scripts\hash_password.py` and put the output in `DASHBOARD_PASSWORD_HASH`. A plain `DASHBOARD_PASSWORD` still works, but the dashboard shows a warning if it is weak.
+- **Change password:** signed-in users click the key icon next to their name (bottom left). It needs the current password; the new one must be at least 10 characters with letters and a number or symbol. It is stored as a PBKDF2 hash in `storage/state/auth.json` and takes priority over the `.env` password. Every other signed-in browser is signed out.
+- **Forgot the password:** on the server run `..\.venv\Scripts\python -m app.reset_password` from the `backend` folder. The `.env` password applies again and all sessions are signed out.
 - **Brute force:** after `LOGIN_MAX_ATTEMPTS` failed logins from one IP, that IP is blocked for `LOGIN_WINDOW_MINUTES`.
 - **Cross-site requests:** state-changing requests from an unknown `Origin` are rejected.
 - **API docs:** `/docs` and `/openapi.json` require login. Sign in on the dashboard first.
@@ -140,3 +155,4 @@ The services run as LocalSystem, start with Windows and restart after a crash. S
 - NEAT ID mapping data for traders.
 - Whether unattended password or key authentication is permitted by MCX.
 - Company approval for sending trader information over email and Telegram.
+- Peak margin file columns 10 and 11 (read as allocated collateral and other credit) and the penalty slabs MCX applies.

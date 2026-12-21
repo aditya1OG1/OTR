@@ -16,7 +16,7 @@ log = logging.getLogger(__name__)
 ALLOWED_EXTENSIONS = (".txt", ".csv", ".psv", ".dat", "")
 
 
-def _stored_path(settings, report):
+def stored_path(settings, report):
     stored = report.get("stored_as")
     if not stored or stored != os.path.basename(stored):
         return None
@@ -29,7 +29,7 @@ def _stored_path(settings, report):
 def list_reports(limit: int = 100, exchange=Exchange, settings=Depends(settings_dep), stores=Depends(stores_dep)):
     reports = [r for r in stores.reports.read()["reports"]
                if exchange is None or (r.get("exchange") and matches_exchange(r, exchange))]
-    items = [{**r, "available": _stored_path(settings, r) is not None} for r in reports[: max(1, min(limit, 1000))]]
+    items = [{**r, "available": stored_path(settings, r) is not None} for r in reports[: max(1, min(limit, 1000))]]
     return {"total": len(reports), "items": items, "fetch": fetch_status(settings, stores)}
 
 
@@ -47,17 +47,17 @@ def download_report(report_id: str, settings=Depends(settings_dep), stores=Depen
     report = next((r for r in stores.reports.read()["reports"] if r.get("id") == report_id), None)
     if report is None:
         raise HTTPException(404, "Report not found")
-    path = _stored_path(settings, report)
+    path = stored_path(settings, report)
     if path is None:
         raise HTTPException(404, f"File is no longer stored (kept for {settings.retention_days} days)")
     return FileResponse(path, filename=safe_file_name(report.get("file_name") or path.name), media_type="text/plain")
 
 
-@router.post("/upload")
-def upload_report(file: UploadFile = File(...), settings=Depends(settings_dep), stores=Depends(stores_dep)):
+def save_upload(file, settings, allowed_message):
+    """Stream an uploaded file into the incoming folder; returns (path, safe name)."""
     name = safe_file_name(file.filename or "report.txt")
     if os.path.splitext(name)[1].lower() not in ALLOWED_EXTENSIONS:
-        raise HTTPException(400, "Upload an MCX or NSE OTR report (.txt, .csv, .psv or .dat)")
+        raise HTTPException(400, allowed_message)
     limit = settings.max_upload_mb * 1024 * 1024
     settings.incoming_dir.mkdir(parents=True, exist_ok=True)
     target = settings.incoming_dir / f"upload_{datetime.now():%Y%m%d_%H%M%S_%f}_{name}"
@@ -76,6 +76,12 @@ def upload_report(file: UploadFile = File(...), settings=Depends(settings_dep), 
     finally:
         if partial.exists():
             partial.unlink()
+    return target, name
+
+
+@router.post("/upload")
+def upload_report(file: UploadFile = File(...), settings=Depends(settings_dep), stores=Depends(stores_dep)):
+    target, name = save_upload(file, settings, "Upload an MCX or NSE OTR report (.txt, .csv, .psv or .dat)")
     result = ReportProcessor(settings, stores).process(target, name, source="upload")
     log.info("Manual upload %s: %s", name, result["status"])
     return result

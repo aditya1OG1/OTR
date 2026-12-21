@@ -136,6 +136,28 @@ class FtpsClient:
                 })
         return reports
 
+    def list_files(self, base, subfolders, patterns):
+        """Files matching any pattern in base/<subfolder>; subfolders missing on the server are skipped
+        (listing a missing folder fails with an unhelpful error on the MCX server)."""
+        try:
+            base_entries = self._entries(base)
+        except FileNotFoundError:
+            raise FtpsError(f"FTPS folder {base!r} does not exist")
+        existing_dirs = {name for name, facts in base_entries if facts.get("type") == "dir"}
+        found = []
+        for subfolder in subfolders:
+            if subfolder and subfolder not in existing_dirs:
+                continue
+            folder = posixpath.join(base, subfolder) if subfolder else base
+            entries = base_entries if not subfolder else self._entries(folder)
+            for name, facts in entries:
+                if facts.get("type") != "file" or name.lower().endswith(TEMP_SUFFIXES):
+                    continue
+                if any(fnmatch.fnmatch(name, pattern) for pattern in patterns):
+                    found.append({"name": name, "path": posixpath.join(folder, name), "size": int(facts.get("size") or 0),
+                                  "mtime": parse_mlsd_time(facts.get("modify"))})
+        return found
+
     def stat(self, path):
         folder, name = posixpath.split(path)
         for entry_name, facts in self._entries(folder):

@@ -22,19 +22,33 @@ def get_rate_limiter():
     return LoginRateLimiter(settings.login_max_attempts, settings.login_window_minutes * 60)
 
 
+def _auth_state():
+    return get_stores().auth.read()
+
+
+def session_version():
+    return int(_auth_state().get("session_version") or 0)
+
+
 def credentials_configured(settings):
-    return bool(settings.dashboard_password_hash or settings.dashboard_password)
+    return bool(_auth_state().get("password_hash") or settings.dashboard_password_hash or settings.dashboard_password)
+
+
+def check_password(settings, password):
+    """The password set from the dashboard wins over DASHBOARD_PASSWORD(_HASH) in .env."""
+    stored = _auth_state().get("password_hash")
+    if stored:
+        return verify_password(password, stored)
+    if settings.dashboard_password_hash:
+        return verify_password(password, settings.dashboard_password_hash)
+    if settings.dashboard_password:
+        return hmac.compare_digest(password.encode("utf-8"), settings.dashboard_password.encode("utf-8"))
+    return False
 
 
 def check_credentials(settings, username, password):
     user_ok = hmac.compare_digest(username.encode("utf-8"), settings.dashboard_username.encode("utf-8"))
-    if settings.dashboard_password_hash:
-        password_ok = verify_password(password, settings.dashboard_password_hash)
-    elif settings.dashboard_password:
-        password_ok = hmac.compare_digest(password.encode("utf-8"), settings.dashboard_password.encode("utf-8"))
-    else:
-        password_ok = False
-    return user_ok and password_ok
+    return check_password(settings, password) and user_ok
 
 
 def _token_from_request(request):
@@ -48,7 +62,7 @@ def _token_from_request(request):
 
 
 def current_user(request):
-    username = get_signer().verify(_token_from_request(request))
+    username = get_signer().verify(_token_from_request(request), session_version())
     if username and username == get_settings().dashboard_username:
         return username
     return None

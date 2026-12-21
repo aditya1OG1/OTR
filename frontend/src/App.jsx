@@ -6,6 +6,11 @@ import AlertsPage from "./pages/AlertsPage";
 import ContactsPage from "./pages/ContactsPage";
 import DashboardPage from "./pages/DashboardPage";
 import LoginPage from "./pages/LoginPage";
+import PeakAlertsPage from "./pages/PeakAlertsPage";
+import PeakContactsPage from "./pages/PeakContactsPage";
+import PeakPage from "./pages/PeakPage";
+import PeakPenaltyPage from "./pages/PeakPenaltyPage";
+import PeakReportsPage from "./pages/PeakReportsPage";
 import PenaltyPage from "./pages/PenaltyPage";
 import ReportsPage from "./pages/ReportsPage";
 import SystemPage from "./pages/SystemPage";
@@ -17,6 +22,11 @@ const PAGES = {
   "/penalty": PenaltyPage,
   "/reports": ReportsPage,
   "/system": SystemPage,
+  "/peak": PeakPage,
+  "/peak/alerts": PeakAlertsPage,
+  "/peak/penalty": PeakPenaltyPage,
+  "/peak/clients": PeakContactsPage,
+  "/peak/reports": PeakReportsPage,
 };
 
 function Routes() {

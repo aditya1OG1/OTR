@@ -8,6 +8,11 @@ class LoginRequest(BaseModel):
     password: str = Field(min_length=1, max_length=200)
 
 
+class PasswordChange(BaseModel):
+    current_password: str = Field(min_length=1, max_length=200)
+    new_password: str = Field(min_length=1, max_length=200)
+
+
 class ContactUpdate(BaseModel):
     email: str | None = Field(default=None, max_length=254)
     email_enabled: bool = True

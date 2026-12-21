@@ -18,6 +18,9 @@ def _hash_is_weak(password_hash):
 
 
 def password_is_weak(settings):
+    from ..storage.stores import get_stores
+    if get_stores().auth.read().get("password_hash"):
+        return False  # set from the dashboard, where strength is checked
     if settings.dashboard_password_hash:
         return _hash_is_weak(settings.dashboard_password_hash)
     plain = settings.dashboard_password
@@ -48,7 +51,7 @@ def build_warnings(settings, worker, counts, exchange=None):
     """Warnings for one exchange tab (None = all). MCX server warnings are not shown on NSE/BSE tabs."""
     warnings = []
     if password_is_weak(settings):
-        warnings.append("Dashboard password is weak. Choose a strong one and store it with scripts/hash_password.py.")
+        warnings.append("Dashboard password is weak. Change it with Change password (key icon next to your name, bottom left).")
     if exchange in (None, MCX) and not settings.sftp_configured:
         warnings.append("MCX SFTP is not configured. Reports can be uploaded from the Reports page or saved to the inbox folder.")
     if not worker["running"]:
@@ -87,7 +90,23 @@ def system_status(settings, stores=None, exchange=None):
         "thresholds_by_exchange": {code: thresholds_from(settings, code).as_dict() for code in EXCHANGES},
         "inbox": inbox_status(settings, worker),
         "retention_days": settings.retention_days,
+        "peak": peak_status(settings, worker),
         "warnings": build_warnings(settings, worker, counts, exchange),
+    }
+
+
+def peak_status(settings, worker):
+    peak = worker.get("peak") or {}
+    return {
+        "enabled": settings.peak_enabled,
+        "remote_dir": settings.peak_remote_dir,
+        "date_folder_format": settings.peak_date_folder_format,
+        "file_glob": settings.peak_file_glob,
+        "penalty_file_glob": settings.peak_penalty_file_glob,
+        "min_shortfall": settings.peak_alert_min_shortfall,
+        "min_percent": settings.peak_alert_min_percent,
+        "rise_percent": settings.peak_alert_rise_percent,
+        **{k: peak.get(k) for k in ("last_poll_at", "last_poll_status", "last_poll_message", "last_error", "last_error_at")},
     }
 
 

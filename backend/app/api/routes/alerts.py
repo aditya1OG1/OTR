@@ -19,11 +19,12 @@ def list_alerts(
     date_to: str | None = None,
     limit: int = Query(50, ge=1, le=500),
     offset: int = Query(0, ge=0),
+    kind: str = Query("otr", pattern="^(otr|peak_margin|all)$"),
     exchange=Exchange,
     stores=Depends(stores_dep),
 ):
     rows = filter_alerts(stores.alerts.read()["alerts"], search, event_type, status, delivery, tm_id, user_id,
-                         date_from, date_to, exchange)
+                         date_from, date_to, exchange, kind=None if kind == "all" else kind)
     return {"total": len(rows), "limit": limit, "offset": offset, "items": rows[offset:offset + limit]}
 
 

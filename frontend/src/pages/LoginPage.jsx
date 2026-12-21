@@ -4,7 +4,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import Notice from "../components/common/Notice";
-import { Brand } from "../components/layout/AppShell";
+import Brand from "../components/layout/Brand";
 import { useAuth } from "../context/AuthContext";
 
 export default function LoginPage() {
@@ -29,12 +29,12 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="grid min-h-screen place-items-center bg-[radial-gradient(circle_at_top_left,#172554_0%,var(--background)_60%)] p-4">
-      <Card className="w-full max-w-sm p-6 shadow-2xl">
-        <form className="flex flex-col gap-3.5" onSubmit={submit} noValidate>
-          <Brand subtitle="MCX · Risk Management console" />
+    <div className="flex min-h-screen flex-col items-center justify-center bg-[radial-gradient(circle_at_top_left,#172554_0%,var(--background)_60%)] p-4">
+      <Card className="w-full max-w-sm p-7 shadow-2xl shadow-black/50">
+        <form className="flex flex-col gap-4" onSubmit={submit} noValidate>
+          <Brand large subtitle="MCX · OTR & Peak Margin" />
           <div>
-            <h1 className="text-lg font-semibold">Sign in</h1>
+            <h1 className="mt-2 text-lg font-semibold">Sign in</h1>
             <p className="text-sm text-muted-foreground">Authorised RMS personnel only.</p>
           </div>
           {notice && !error && <Notice tone="info">{notice}</Notice>}
@@ -53,6 +53,7 @@ export default function LoginPage() {
           </Button>
         </form>
       </Card>
+      <p className="mt-4 text-xs text-muted-foreground/70">Order-to-trade ratio and peak margin monitoring for MCX</p>
     </div>
   );
 }

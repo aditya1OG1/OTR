@@ -4,7 +4,7 @@ from datetime import timedelta
 from ..core.timeutil import iso_now, parse_iso, utc_now
 from ..services.contacts import trader_email
 from ..services.telegram_links import find_chat_id
-from . import messages
+from . import messages, peak_messages
 from .email_sender import EmailSender
 from .errors import DeliveryError
 from .policy import DISABLED, FAILED, PENDING, SENT, SKIPPED, disabled_reason
@@ -64,7 +64,8 @@ class NotificationDispatcher:
         try:
             target = self._resolve_target(alert, channel, audience)
             if target is None:
-                note = "Trader has no email on file" if channel == "email" else "Trader Telegram not linked"
+                who = "Client" if peak_messages.is_peak_alert(alert) else "Trader"
+                note = f"{who} has no email on file" if channel == "email" else f"{who} Telegram not linked"
                 self._persist(alert["id"], channel, audience, lambda d: d.update(status=SKIPPED, last_error=note))
                 return SKIPPED
             self._send(alert, channel, audience, target)
@@ -92,6 +93,9 @@ class NotificationDispatcher:
         return find_chat_id(alert["key"], stores=self.stores)
 
     def _send(self, alert, channel, audience, target):
+        if peak_messages.is_peak_alert(alert):
+            self._send_peak(alert, channel, audience, target)
+            return
         if channel == "email":
             body = messages.trader_text(alert, emoji=False) if audience == "trader" else messages.rms_text(alert, emoji=False)
             self.email.send(target, messages.email_subject(alert, audience), body)
@@ -101,6 +105,17 @@ class NotificationDispatcher:
         else:
             linked = find_chat_id(alert["key"], stores=self.stores) is not None
             self.telegram.send_message(target, messages.rms_text(alert, trader_telegram_linked=linked))
+
+    def _send_peak(self, alert, channel, audience, target):
+        if channel == "email":
+            body = (peak_messages.client_text(alert, emoji=False) if audience == "trader"
+                    else peak_messages.rms_text(alert, emoji=False))
+            self.email.send(target, peak_messages.email_subject(alert, audience), body)
+        elif audience == "trader":
+            self.telegram.send_message(target, peak_messages.client_text(alert))
+        else:
+            linked = find_chat_id(alert["key"], stores=self.stores) is not None
+            self.telegram.send_message(target, peak_messages.rms_text(alert, client_telegram_linked=linked))
 
     def _record_failure(self, alert, channel, audience, error, permanent, retry_after):
         outcome = {}

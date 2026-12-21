@@ -162,7 +162,7 @@ def rms_text(alert, emoji=True, trader_telegram_linked=None):
         lines.append(f"\n{advice}")
     if trader_telegram_linked is not None:
         lines.append(f"Trader Telegram: {'LINKED' if trader_telegram_linked else 'NOT LINKED'}")
-    lines.append("\nSource: OTR Monitoring Utility")
+    lines.append("\nSource: MCX Monitoring Utility")
     return "\n".join(lines)
 
 
@@ -177,5 +177,5 @@ def email_subject(alert, audience):
 def test_text(channel):
     return (
         f"✅ OTR {channel} integration test\n\n"
-        "This is a connectivity test from the OTR Monitoring Utility. No trader alert was generated."
+        "This is a connectivity test from the MCX Monitoring Utility. No trader alert was generated."
     )

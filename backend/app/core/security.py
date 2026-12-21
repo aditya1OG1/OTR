@@ -41,13 +41,14 @@ class SessionSigner:
     def _sign(self, payload):
         return _b64encode(hmac.new(self._key, payload.encode("ascii"), hashlib.sha256).digest())
 
-    def create(self, username, ttl_seconds):
+    def create(self, username, ttl_seconds, version=0):
         expires = int(time.time()) + int(ttl_seconds)
-        body = {"u": username, "e": expires, "n": secrets.token_hex(8)}
+        body = {"u": username, "e": expires, "v": int(version), "n": secrets.token_hex(8)}
         payload = _b64encode(json.dumps(body, separators=(",", ":")).encode("utf-8"))
         return f"{payload}.{self._sign(payload)}", expires
 
-    def verify(self, token):
+    def verify(self, token, version=0):
+        """Username of a valid, unexpired token issued for the current session version."""
         if not token or token.count(".") != 1:
             return None
         payload, signature = token.split(".")
@@ -57,7 +58,7 @@ class SessionSigner:
             body = json.loads(_b64decode(payload))
         except (ValueError, TypeError):
             return None
-        if int(body.get("e", 0)) < time.time():
+        if int(body.get("e", 0)) < time.time() or int(body.get("v", 0)) != int(version):
             return None
         return body.get("u")
 

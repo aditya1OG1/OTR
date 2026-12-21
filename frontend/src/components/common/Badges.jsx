@@ -18,9 +18,12 @@ export function OtrValue({ value, status, className }) {
 
 const CHANNEL_LABEL = { email: "Email", telegram: "Telegram" };
 const AUDIENCE_LABEL = { trader: "Trader", rms: "RMS" };
+const PEAK_AUDIENCE_LABEL = { trader: "Client", rms: "RMS" };
 
-export function DeliveryChip({ delivery }) {
-  const label = `${CHANNEL_LABEL[delivery.channel] || delivery.channel} · ${AUDIENCE_LABEL[delivery.audience] || delivery.audience}`;
+/** One delivery; `peak` labels the trader audience as the client. */
+export function DeliveryChip({ delivery, peak = false }) {
+  const audience = (peak ? PEAK_AUDIENCE_LABEL : AUDIENCE_LABEL)[delivery.audience] || delivery.audience;
+  const label = `${CHANNEL_LABEL[delivery.channel] || delivery.channel} · ${audience}`;
   const title = [
     `Status: ${delivery.status}`,
     delivery.attempts ? `Attempts: ${delivery.attempts}` : null,

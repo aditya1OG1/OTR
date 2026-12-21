@@ -125,6 +125,17 @@ class Settings:
     notify_max_attempts: int
     notify_poll_seconds: int
 
+    peak_enabled: bool
+    peak_remote_dir: str
+    peak_date_folder_format: str
+    peak_lookback_days: int
+    peak_file_glob: str
+    peak_penalty_file_glob: str
+    peak_alert_min_shortfall: float
+    peak_alert_min_percent: float
+    peak_alert_rise_percent: float
+    peak_history_days: int
+
     @property
     def incoming_dir(self):
         return self.data_dir / "incoming"
@@ -242,6 +253,16 @@ def _build():
         telegram_link_code_hours=_int("TELEGRAM_LINK_CODE_HOURS", 24),
         notify_max_attempts=_int("NOTIFY_MAX_ATTEMPTS", 8),
         notify_poll_seconds=_int("NOTIFY_POLL_SECONDS", 5),
+        peak_enabled=_bool("PEAK_MARGIN_ENABLED", True),
+        peak_remote_dir=_str("PEAK_MARGIN_REMOTE_DIR", "/"),
+        peak_date_folder_format=_str("PEAK_MARGIN_DATE_FOLDER_FORMAT", "%d-%m-%Y"),
+        peak_lookback_days=_int("PEAK_MARGIN_LOOKBACK_DAYS", 1),
+        peak_file_glob=_str("PEAK_MARGIN_FILE_GLOB", "MCX_PeakMargin*.csv"),
+        peak_penalty_file_glob=_str("PEAK_PENALTY_FILE_GLOB", "Penalty_MCXCCL_*.csv"),
+        peak_alert_min_shortfall=_float("PEAK_ALERT_MIN_SHORTFALL", 10000),
+        peak_alert_min_percent=_float("PEAK_ALERT_MIN_PERCENT", 0),
+        peak_alert_rise_percent=_float("PEAK_ALERT_RISE_PERCENT", 25),
+        peak_history_days=_int("PEAK_HISTORY_DAYS", 60),
     )
     _validate(settings)
     return settings
@@ -294,6 +315,10 @@ def _validate(s):
         raise ConfigError("SMTP_SECURITY must be starttls, ssl or none")
     if s.notify_max_attempts < 1:
         raise ConfigError("NOTIFY_MAX_ATTEMPTS must be at least 1")
+    if s.peak_alert_min_shortfall < 0 or s.peak_alert_min_percent < 0 or s.peak_alert_rise_percent < 0:
+        raise ConfigError("PEAK_ALERT_* values cannot be negative")
+    if s.peak_history_days < 7:
+        raise ConfigError("PEAK_HISTORY_DAYS must be at least 7")
 
 
 @lru_cache

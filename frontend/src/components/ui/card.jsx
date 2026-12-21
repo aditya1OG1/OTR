@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
 
 export function Card({ className, ...props }) {
-  return <div className={cn("min-w-0 rounded-lg border bg-card text-card-foreground shadow-sm", className)} {...props} />;
+  return <div className={cn("min-w-0 rounded-xl border bg-card text-card-foreground shadow-md shadow-black/20", className)} {...props} />;
 }
 
 export function CardHeader({ className, ...props }) {

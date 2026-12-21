@@ -55,9 +55,20 @@ def delivery_overview(alert):
     return "not_sent"
 
 
+OTR_KIND = "otr"
+PEAK_KIND = "peak_margin"
+
+
+def alert_kind(alert):
+    return alert.get("kind") or OTR_KIND
+
+
 def filter_alerts(alerts, search=None, event_type=None, status=None, delivery=None, tm_id=None, user_id=None,
-                  date_from=None, date_to=None, exchange=None):
+                  date_from=None, date_to=None, exchange=None, kind=OTR_KIND):
+    """Alerts matching the filters. kind: "otr" (default), "peak_margin", or None for every kind."""
     rows = by_exchange(alerts, exchange)
+    if kind:
+        rows = [a for a in rows if alert_kind(a) == kind]
     if search:
         rows = [a for a in rows if _matches(search, a.get("user_name"), a.get("tm_name"), a.get("tm_id"), a.get("user_id"), a.get("message"))]
     if event_type:

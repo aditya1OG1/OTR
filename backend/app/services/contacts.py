@@ -3,6 +3,7 @@ import re
 from ..core.timeutil import iso_now, parse_iso, utc_now
 from ..domain.exchanges import matches_exchange
 from ..domain.otr import split_key, trader_key
+from ..domain.peak_alerts import is_peak_key
 from ..storage.stores import get_stores
 
 EMAIL_PATTERN = re.compile(r"^[^@\s,;]+@[^@\s,;]+\.[^@\s,;]+$")
@@ -29,6 +30,8 @@ def list_contacts(stores=None, exchange=None):
     keys = list(dict.fromkeys(list(current) + list(last_known) + list(contacts)))
     rows = []
     for key in keys:
+        if is_peak_key(key):
+            continue
         trader = current.get(key) or last_known.get(key) or {}
         contact = contacts.get(key) or {}
         mapping = telegram["mappings"].get(key)

@@ -9,7 +9,7 @@ import { OtrValue, StatusBadge } from "../common/Badges";
 
 const chip = "text-[11px] font-medium tracking-normal normal-case";
 
-function TelegramState({ contact }) {
+export function TelegramState({ contact }) {
   if (contact.telegram_linked) {
     return (
       <Badge tone="normal" className={chip} title={`Linked ${formatShortDateTime(contact.telegram_linked_at)}`}>

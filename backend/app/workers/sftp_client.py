@@ -100,6 +100,24 @@ class SftpClient:
             )
         return reports
 
+    def list_files(self, base, subfolders, patterns):
+        """Files matching any pattern in base/<subfolder>; missing subfolders are skipped."""
+        found = []
+        for subfolder in subfolders:
+            folder = posixpath.join(base, subfolder) if subfolder else base
+            try:
+                entries = self.sftp.listdir_attr(folder)
+            except FileNotFoundError:
+                continue
+            found.extend(
+                {"name": item.filename, "path": posixpath.join(folder, item.filename), "size": int(item.st_size or 0),
+                 "mtime": int(item.st_mtime or 0)}
+                for item in entries
+                if stat.S_ISREG(item.st_mode or 0) and not item.filename.lower().endswith(TEMP_SUFFIXES)
+                and any(fnmatch.fnmatch(item.filename, pattern) for pattern in patterns)
+            )
+        return found
+
     def stat(self, path):
         attrs = self.sftp.stat(path)
         return {"size": int(attrs.st_size or 0), "mtime": int(attrs.st_mtime or 0)}

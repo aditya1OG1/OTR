@@ -12,7 +12,7 @@ from ..storage.jsonstore import StorageError
 from ..storage.migrations import migrate_exchange_keys
 from ..storage.stores import ensure_directories, get_stores
 from .deps import require_user
-from .routes import alerts, auth, contacts, dashboard, reports, system
+from .routes import alerts, auth, contacts, dashboard, peak, reports, system
 
 log = logging.getLogger(__name__)
 
@@ -33,7 +33,7 @@ def create_app():
     ensure_directories(settings)
     migrate_exchange_keys(get_stores())
     app = FastAPI(
-        title="OTR Monitoring API",
+        title="MCX Monitoring Utility API",
         version="2.0.0",
         docs_url=None,
         redoc_url=None,
@@ -68,6 +68,7 @@ def create_app():
     app.include_router(alerts.router, prefix="/api/alerts", tags=["Alerts"])
     app.include_router(reports.router, prefix="/api/reports", tags=["Reports"])
     app.include_router(contacts.router, prefix="/api/contacts", tags=["Contacts"])
+    app.include_router(peak.router, prefix="/api/peak", tags=["Peak margin"])
 
     if settings.enable_api_docs:
         @app.get("/openapi.json", include_in_schema=False)

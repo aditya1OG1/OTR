@@ -11,6 +11,7 @@ from ..core.timeutil import iso_now, parse_iso
 from ..notifications.dispatcher import NotificationDispatcher
 from ..notifications.telegram_bot import TelegramBotPoller
 from ..notifications.telegram_client import TelegramClient
+from ..services.peak_processor import PeakMarginProcessor
 from ..services.report_processor import ReportProcessor
 from ..services.retention import cleanup_old_files
 from ..storage.filelock import FileLock, LockTimeout
@@ -19,6 +20,7 @@ from ..storage.stores import get_stores
 from .ftps_client import client_factory_for
 from .inbox import InboxWatcher
 from .watch_folders import FolderWatcher
+from .peak_poller import PeakMarginPoller
 from .poller import ReportPoller
 
 log = logging.getLogger("app.worker")
@@ -77,6 +79,7 @@ def run(stop_event=None):
 
         processor = ReportProcessor(settings, stores)
         poller = ReportPoller(settings, stores, processor, client_factory=client_factory_for(settings))
+        peak = PeakMarginPoller(settings, stores, PeakMarginProcessor(settings, stores), client_factory_for(settings))
         inbox = InboxWatcher(settings, stores, processor)
         folders = FolderWatcher(settings, stores)
         if folders.enabled:
@@ -84,11 +87,15 @@ def run(stop_event=None):
         log.info("Worker started; polling MCX %s://%s:%s every %s seconds; inbox %s every %s seconds",
                  settings.transfer_protocol, settings.sftp_host, settings.sftp_port, settings.sftp_poll_seconds,
                  settings.inbox_dir, settings.inbox_poll_seconds)
+        if peak.enabled:
+            log.info("Peak margin: %s in %s<%s>; alert from shortfall ₹%s", settings.peak_file_glob,
+                     settings.peak_remote_dir.rstrip("/") + "/", settings.peak_date_folder_format, f"{settings.peak_alert_min_shortfall:,.0f}")
         next_inbox = 0.0
 
         while not stop_event.is_set():
             cycle_started = parse_iso(iso_now())
             poller.run_cycle()
+            peak.run_cycle()
             try:
                 cleanup_old_files(settings)
             except Exception:

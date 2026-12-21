@@ -9,7 +9,7 @@ import { formatReportTime } from "../../utils/reportTime";
 import { DeliveryChip, EventBadge, OtrValue, StatusBadge } from "../common/Badges";
 import { PanelScroll } from "../common/Panel";
 
-function deliverySummary(deliveries = []) {
+export function deliverySummary(deliveries = []) {
   const count = (status) => deliveries.filter((d) => d.status === status).length;
   const active = deliveries.filter((d) => d.status !== "disabled").length;
   if (!active) return { text: "Notifications off", tone: "text-muted-foreground/70" };

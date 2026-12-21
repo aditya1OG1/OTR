@@ -51,6 +51,14 @@ def safe_file_name(name):
     return cleaned[:150] or "report.txt"
 
 
+def archive_file(path, folder, source_name):
+    """Move a handled file into folder with a timestamped, safe name."""
+    folder.mkdir(parents=True, exist_ok=True)
+    target = folder / f"{datetime.now():%Y%m%d_%H%M%S_%f}_{safe_file_name(source_name)}"
+    shutil.move(str(path), str(target))
+    return target
+
+
 def is_new_trading_day(previous_trade_date, current_trade_date):
     previous_day = trading_day(previous_trade_date)
     current_day = trading_day(current_trade_date)
@@ -168,10 +176,7 @@ class ReportProcessor:
         return None
 
     def _archive(self, path, folder, source_name):
-        folder.mkdir(parents=True, exist_ok=True)
-        target = folder / f"{datetime.now():%Y%m%d_%H%M%S_%f}_{safe_file_name(source_name)}"
-        shutil.move(str(path), str(target))
-        return target
+        return archive_file(path, folder, source_name)
 
     def _register(self, record):
         with self.stores.reports.update() as data:
