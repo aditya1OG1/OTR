@@ -56,7 +56,8 @@ def _client_row(settings, contacts, history, day, tm_id, code, info):
         "tm_id": tm_id,
         "name": _name(contacts, key, code),
         "own": code == OWN_ACCOUNT,
-        **{field: last.get(field) or 0 for field in AMOUNTS},
+        # A field stored as None is unknown (older snapshot), so it stays None rather than ₹0.
+        **{field: None if field in last and last[field] is None else last.get(field) or 0 for field in AMOUNTS},
         "snapshot_no": last.get("number"),
         "snapshot_time": last.get("time"),
         "peak": peak,
@@ -66,18 +67,45 @@ def _client_row(settings, contacts, history, day, tm_id, code, info):
     }
 
 
-def overview(settings, stores, day=None):
+def _as_of(info, number):
+    """The client's figures as of snapshot `number`: that file's amounts and the day peak up to it.
+
+    Older snapshots keep only required, collateral and shortfall, so IM/ELM/Additional are unknown there.
+    Returns None when the client is not in that file.
+    """
+    points = [p for p in info.get("series", []) if (p[0] or 0) <= number]
+    point = next((p for p in points if p[0] == number), None)
+    if point is None:
+        return None
+    top = max(points, key=lambda p: p[4])
+    return {
+        **info,
+        "last": {"number": point[0], "time": point[1], "required": point[2], "collateral": point[3],
+                 "other_credit": 0, "shortfall": point[4], "im": None, "elm": None, "additional": None},
+        "peak": {"shortfall": top[4], "required": top[2], "number": top[0], "time": top[1]},
+    }
+
+
+def overview(settings, stores, day=None, snapshot=None):
     state = stores.peak_state.read()
     day, days = _pick_day(state, day)
     base = {"enabled": settings.peak_enabled, "thresholds": thresholds(settings), "rules": RULES, "days": days,
             "latest": state.get("latest"), "updated_at": state.get("updated_at"), "fetch": fetch_status(settings, stores)}
     if day is None:
-        return {**base, "day": None, "snapshots": [], "clients": [], "totals": None}
+        return {**base, "day": None, "snapshot": None, "snapshots": [], "clients": [], "totals": None}
     data = state["days"][day]
     contacts = stores.contacts.read()["contacts"]
     history = shortfall_history(state["days"])
     tm_id = data.get("tm_id")
-    clients = [_client_row(settings, contacts, history, day, tm_id, code, info) for code, info in data.get("clients", {}).items()]
+    snapshots = data.get("snapshots", [])
+    numbers = [s.get("number") for s in snapshots]
+    # The newest file is the default and already stored in full; an older one is rebuilt from the series.
+    if snapshot not in numbers[:-1]:
+        snapshot = numbers[-1] if numbers else None
+        infos = data.get("clients", {})
+    else:
+        infos = {code: row for code, info in data.get("clients", {}).items() if (row := _as_of(info, snapshot))}
+    clients = [_client_row(settings, contacts, history, day, tm_id, code, info) for code, info in infos.items()]
     clients.sort(key=lambda c: (-c["shortfall"], -(c["peak"].get("shortfall") or 0), -c["required"], c["client"]))
     estimates = [c["estimate"] for c in clients]
     totals = {
@@ -92,7 +120,7 @@ def overview(settings, stores, day=None):
         "penalty": round(sum(e["penalty"] for e in estimates), 2),
         "gst": round(sum(e["gst"] for e in estimates), 2),
     }
-    return {**base, "day": day, "tm_id": tm_id, "snapshots": data.get("snapshots", []), "clients": clients, "totals": totals}
+    return {**base, "day": day, "tm_id": tm_id, "snapshot": snapshot, "snapshots": snapshots, "clients": clients, "totals": totals}
 
 
 def client_detail(settings, stores, client, day=None):

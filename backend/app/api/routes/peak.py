@@ -20,8 +20,9 @@ DAY = Query(None, pattern=r"^\d{4}-\d{2}-\d{2}$")
 
 
 @router.get("")
-def overview(day: str | None = DAY, settings=Depends(settings_dep), stores=Depends(stores_dep)):
-    return peak_queries.overview(settings, stores, day)
+def overview(day: str | None = DAY, snapshot: int | None = Query(None, ge=0),
+             settings=Depends(settings_dep), stores=Depends(stores_dep)):
+    return peak_queries.overview(settings, stores, day, snapshot)
 
 
 @router.get("/clients/{client}")

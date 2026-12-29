@@ -33,7 +33,7 @@ export const api = {
   createLinkCode: (tmId, userId) => request(`/api/contacts/${path(EXCHANGE, tmId, userId)}/telegram-code`, { method: "POST" }),
   unlinkTelegram: (tmId, userId) => request(`/api/contacts/${path(EXCHANGE, tmId, userId)}/telegram`, { method: "DELETE" }),
 
-  peak: (day) => request("/api/peak", { params: { day } }),
+  peak: (day, snapshot) => request("/api/peak", { params: { day, snapshot } }),
   peakClient: (client, day) => request(`/api/peak/clients/${path(client)}`, { params: { day } }),
   peakAlerts: (params) => request("/api/alerts", { params: { ...params, kind: "peak_margin" } }),
   peakPenalties: () => request("/api/peak/penalties"),

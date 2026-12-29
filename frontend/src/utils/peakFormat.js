@@ -60,3 +60,9 @@ export function formatPenalty(estimate) {
 }
 
 export const clientName = (row) => row.name || row.user_name || (row.own ? "Own account (pro)" : null);
+
+/** The snapshot the overview is showing (data.snapshot), falling back to the day's newest. */
+export function shownSnapshot(data) {
+  const list = data?.snapshots || [];
+  return list.find((s) => s.number === data?.snapshot) || list[list.length - 1];
+}

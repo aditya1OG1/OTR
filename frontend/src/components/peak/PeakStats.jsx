@@ -1,16 +1,17 @@
 import { AlertTriangle, Clock, IndianRupee, Users } from "lucide-react";
 import { formatRupees } from "../../utils/format";
-import { formatCompact, formatDay, formatPercent } from "../../utils/peakFormat";
+import { formatCompact, formatDay, formatPercent, shownSnapshot } from "../../utils/peakFormat";
 import Stat, { StatStrip } from "../common/Stat";
 
 export default function PeakStats({ data }) {
   const { totals, snapshots, thresholds } = data;
-  const last = snapshots[snapshots.length - 1];
+  const last = shownSnapshot(data);
+  const latest = last === snapshots[snapshots.length - 1];
   const share = totals.required > 0 ? totals.shortfall / totals.required : null;
   return (
     <StatStrip>
       <Stat icon={Clock} label="Margin as of" value={last ? `${last.time?.slice(0, 5)} · ${formatDay(data.day)}` : formatDay(data.day)}
-        sub={`Snapshot ${last?.number ?? "—"} of ${snapshots.length} today · TM ${data.tm_id || "—"}`} />
+        sub={`Snapshot ${last?.number ?? "—"} of ${snapshots.length}${latest ? "" : " (older file)"} · TM ${data.tm_id || "—"}`} />
       <Stat icon={AlertTriangle} label="Clients short now" tone={totals.alert_clients ? "critical" : totals.shortfall_clients ? "warning" : "normal"}
         dot={totals.alert_clients ? "critical" : totals.shortfall_clients ? "warning" : "normal"}
         value={`${totals.shortfall_clients} of ${totals.clients}`}

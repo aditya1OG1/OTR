@@ -12,7 +12,7 @@ import PeakStats from "../components/peak/PeakStats";
 import UploadPanel from "../components/reports/UploadPanel";
 import { useApiData } from "../hooks/useApiData";
 import { formatDateTime } from "../utils/format";
-import { formatDay, snapshotText } from "../utils/peakFormat";
+import { formatDay, shownSnapshot, snapshotText } from "../utils/peakFormat";
 
 export const PEAK_UPLOAD = {
   title: "Upload peak margin file",
@@ -25,11 +25,13 @@ export const PEAK_UPLOAD = {
 
 export default function PeakPage() {
   const [day, setDay] = useState("");
-  const { data, error, loading, refresh, lastLoadedAt } = useApiData(() => api.peak(day || undefined), { interval: 30000, deps: [day] });
+  const [snapshot, setSnapshot] = useState("");
+  const { data, error, loading, refresh, lastLoadedAt } = useApiData(() => api.peak(day || undefined, snapshot || undefined),
+    { interval: 30000, deps: [day, snapshot] });
   const [client, setClient] = useState(null);
   const [upload, setUpload] = useState(false);
   const [files, setFiles] = useState(false);
-  const last = data?.snapshots?.[data.snapshots.length - 1];
+  const last = shownSnapshot(data);
   const fetch = data?.fetch;
 
   return (
@@ -37,7 +39,7 @@ export default function PeakPage() {
       <PageHeader title="Peak margin" lastLoadedAt={lastLoadedAt} onRefresh={refresh}
         subtitle={data?.day ? <>Margin as of <strong className="text-foreground">{snapshotText(data.day, last)}</strong></> : undefined}>
         {data?.days?.length > 0 && (
-          <SimpleSelect value={day || data.day} onChange={setDay} aria-label="Trading day" className="w-36"
+          <SimpleSelect value={day || data.day} onChange={(d) => { setDay(d); setSnapshot(""); }} aria-label="Trading day" className="w-36"
             options={data.days.map((d) => [d, formatDay(d)])} />
         )}
         <Button variant="outline" onClick={() => setFiles(true)}><FolderOpen />Files</Button>
@@ -55,7 +57,8 @@ export default function PeakPage() {
       {data?.day && data.totals && (
         <>
           <PeakStats data={data} />
-          <ClientTable key={data.day} clients={data.clients} snapshots={data.snapshots} onOpen={setClient} />
+          <ClientTable key={data.day} clients={data.clients} snapshots={data.snapshots} snapshot={data.snapshot}
+            onSnapshot={setSnapshot} onOpen={setClient} />
         </>
       )}
       {client && <ClientDetailModal row={client} day={data.day} onClose={() => setClient(null)} />}

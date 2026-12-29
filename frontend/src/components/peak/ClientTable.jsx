@@ -8,7 +8,7 @@ import Panel, { PanelScroll } from "../common/Panel";
 import SearchInput from "../common/SearchInput";
 import SimpleSelect from "../common/SimpleSelect";
 import SortHeader from "../common/SortHeader";
-import SnapshotStrip from "./SnapshotStrip";
+import SnapshotSelect from "./SnapshotSelect";
 
 const FILTERS = [
   ["short_now", "Short now"],
@@ -39,7 +39,7 @@ function matches(c, needle, filter) {
   return true;
 }
 
-export default function ClientTable({ clients, snapshots = [], onOpen }) {
+export default function ClientTable({ clients, snapshots = [], snapshot, onSnapshot, onOpen }) {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState(() => (clients.some((c) => (c.peak?.shortfall || 0) > 0) ? "short_today" : ""));
   const [sort, setSort] = useState({ field: "shortfall", order: "desc" });
@@ -60,7 +60,7 @@ export default function ClientTable({ clients, snapshots = [], onOpen }) {
     <Panel fill title={`${rows.length} client${rows.length === 1 ? "" : "s"}`}
       actions={
         <>
-          <SnapshotStrip snapshots={snapshots} />
+          <SnapshotSelect snapshots={snapshots} value={snapshot} onChange={onSnapshot} />
           <SearchInput placeholder="Search client" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search clients" />
           <SimpleSelect value={filter} onChange={setFilter} options={FILTERS} aria-label="Client filter" className="w-52" />
         </>
